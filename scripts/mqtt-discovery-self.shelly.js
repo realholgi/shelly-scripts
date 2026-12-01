@@ -614,6 +614,14 @@ MQTT.setDisconnectHandler(
     }
 );
 
+// Native input updates reach live subscribers but do not replace retained status.
+Shelly.addStatusHandler(function (status) {
+  if (status.component && status.component.indexOf("input:") === 0 &&
+      status.delta && typeof status.delta.state === "boolean") {
+    mqttPublishComponentData(status.component);
+  }
+});
+
 // Report Discovery on Shelly config Change
 Shelly.addEventHandler(
     function (event) {

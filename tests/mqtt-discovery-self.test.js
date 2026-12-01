@@ -355,6 +355,28 @@ test("publishes configured component status on the periodic refresh timer", func
     assert.deepEqual(JSON.parse(publish.payload), { sta_ip: "192.168.1.42" });
 });
 
+test("keeps retained binary input status current after discovery", function () {
+    let state = false;
+    let runtime = createDiscoveryRuntime(function (topic) {
+        if (topic === "input:100") return { id: 100, state: state };
+    }, { peripherals: { digital_in: { "input:100": {} } } });
+
+    runDiscoveryCycle(runtime);
+    runtime.publishes.length = 0;
+    for (state of [true, false]) {
+        runtime.fireStatusChanged("input:100", { state: state });
+    }
+    runtime.fireStatusChanged("input:100", { id: 100 });
+    runtime.fireStatusChanged("switch:0", { output: true });
+
+    assert.deepEqual(runtime.publishes.map(function (publish) {
+        return [publish.topic, JSON.parse(publish.payload), publish.qos, publish.retain];
+    }), [
+        ["shelly-test/status/input:100", { id: 100, state: true }, 1, true],
+        ["shelly-test/status/input:100", { id: 100, state: false }, 1, true]
+    ]);
+});
+
 test("publishes total returned active energy every second on Pro 3EM", function () {
     let runtime = createDiscoveryRuntime(function (topic) {
         if (topic === "emdata:0") return { total_act: 500.1, total_act_ret: 123.45 };

@@ -18,6 +18,7 @@ export function createShellyRuntime(name, options = {}) {
     let timers = new Map();
     let timerId = 0;
     let eventHandler = null;
+    let statusHandler = null;
     let connectHandler = null;
     let disconnectHandler = null;
     let publishes = [];
@@ -87,7 +88,8 @@ export function createShellyRuntime(name, options = {}) {
                 return options.componentConfig ? options.componentConfig(topic) : null;
             },
             call: runRpc,
-            addEventHandler: function (handler) { eventHandler = handler; }
+            addEventHandler: function (handler) { eventHandler = handler; },
+            addStatusHandler: function (handler) { statusHandler = handler; }
         },
         Timer: {
             set: function (interval, repeat, callback, param) {
@@ -136,6 +138,9 @@ export function createShellyRuntime(name, options = {}) {
                     name: name
                 });
             }
+        },
+        fireStatusChanged: function (component, delta) {
+            if (statusHandler) statusHandler({ component: component, delta: delta });
         },
         runTimers: function (count, predicate) {
             for (let i = 0; i < count; i++) {
